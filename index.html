@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AK X-GEN USER PANEL - V21</title>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap');
+
+        :root {
+            --gold: #ffca28;
+            --bg-dark: #05070a;
+            --win: #00ffa3;
+            --loss: #ff4b2b;
+            --glass: rgba(10, 15, 25, 0.9);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Rajdhani', sans-serif; user-select: none; }
+
+        body, html { width: 100%; height: 100%; background: #000; overflow: hidden; position: fixed; }
+
+        /* Game Background */
+        iframe { width: 100vw; height: 100dvh; border: none; position: absolute; z-index: 1; }
+
+        /* Maintenance Screen (Highest Z-Index) */
+        #maintenanceScreen {
+            position: fixed; inset: 0; background: var(--bg-dark); z-index: 20000;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; color: white;
+        }
+        .m-box { padding: 40px; border: 2px solid var(--gold); border-radius: 20px; background: #000; }
+
+        /* Login Screen */
+        #loginScreen {
+            position: fixed; inset: 0; background: var(--bg-dark); z-index: 15000;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .login-card {
+            width: 300px; padding: 30px; background: var(--glass);
+            border: 1px solid var(--gold); border-radius: 20px; text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .login-card h2 { font-family: 'Orbitron'; color: var(--gold); margin-bottom: 20px; font-size: 18px; }
+        .login-card input {
+            width: 100%; padding: 12px; margin-bottom: 15px; background: #111;
+            border: 1px solid #333; color: #fff; border-radius: 8px; text-align: center;
+        }
+        .login-card button {
+            width: 100%; padding: 12px; background: var(--gold); border: none;
+            border-radius: 8px; font-weight: bold; cursor: pointer;
+        }
+
+        /* Main Floating Panel */
+        #panel {
+            position: fixed; top: 15%; left: 10px; width: 240px;
+            background: var(--glass); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 15px; z-index: 10000; display: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+            border-top: 3px solid var(--gold);
+        }
+        .panel-header { padding: 10px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; }
+        .panel-header h3 { font-family: 'Orbitron'; font-size: 10px; color: var(--gold); }
+        
+        .content { padding: 15px; text-align: center; }
+        #period { font-size: 11px; color: #888; }
+        #prediction { font-size: 40px; font-weight: 900; font-family: 'Orbitron'; margin: 10px 0; }
+        .big-anim { color: var(--loss); text-shadow: 0 0 15px var(--loss); }
+        .small-anim { color: var(--win); text-shadow: 0 0 15px var(--win); }
+
+        .progress-container { width: 100%; height: 4px; background: #222; border-radius: 10px; margin: 10px 0; overflow: hidden; }
+        #progressBar { height: 100%; width: 0%; background: var(--gold); transition: 1s linear; }
+
+        /* History Table */
+        .history { max-height: 100px; overflow-y: auto; margin-top: 10px; }
+        table { width: 100%; font-size: 10px; border-collapse: collapse; }
+        td, th { padding: 5px; border-bottom: 1px solid #222; color: #fff; }
+        th { color: var(--gold); text-align: left; }
+
+        .min-btn {
+            position: fixed; bottom: 30px; left: 20px; width: 50px; height: 50px;
+            background: var(--gold); border-radius: 50%; display: none;
+            align-items: center; justify-content: center; z-index: 10001;
+            font-weight: 900; box-shadow: 0 0 20px var(--gold);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Server Maintenance -->
+<div id="maintenanceScreen">
+    <div class="m-box">
+        <h1 style="font-family: Orbitron; color: var(--loss);">OFFLINE</h1>
+        <p style="margin: 15px 0;">Server is currently closed by Admin.</p>
+        <p style="font-size: 12px; color: var(--gold);">PLEASE WAIT OR CONTACT ADMIN</p>
+    </div>
+</div>
+
+<iframe src="https://www.jalwagameapp7.com/#/register?invitationCode=177772831043"></iframe>
+
+<!-- Login -->
+<div id="loginScreen">
+    <div class="login-card">
+        <h2>AK X-GEN ACTIVATION</h2>
+        <input type="text" id="accessKey" placeholder="ENTER ACCESS KEY">
+        <button onclick="verifyKey()">ACTIVATE</button>
+        <p id="loginMsg" style="color:red; font-size:12px; margin-top:10px;"></p>
+    </div>
+</div>
+
+<!-- Main Panel -->
+<div id="panel">
+    <div class="panel-header" id="dragHandle">
+        <h3>X-GEN QUANTUM V21</h3>
+        <span id="serverClock" style="color:var(--gold); font-size:10px;">00:00:00</span>
+    </div>
+    <div class="content">
+        <div id="period">FETCHING PERIOD...</div>
+        <div id="prediction">WAIT</div>
+        <div style="font-size:10px; color:#666;">CONFIDENCE RATE</div>
+        <div class="progress-container"><div id="progressBar"></div></div>
+        
+        <div class="history">
+            <table>
+                <thead><tr><th>PERIOD</th><th>PRED</th><th>RESULT</th></tr></thead>
+                <tbody id="logs"></tbody>
+            </table>
+        </div>
+        <button onclick="hidePanel()" style="background:none; border:none; color:#444; font-size:10px; margin-top:10px; cursor:pointer;">MINIMIZE PANEL</button>
+    </div>
+</div>
+
+<div class="min-btn" id="minBtn" onclick="showPanel()">XG</div>
+
+<script>
+// --- FIREBASE CONFIG (Admin Panel Se Same Rakhein) ---
+const firebaseConfig = {
+  apiKey: "AIzaSyAveYJ2RD3TJN1lecj29S5EoUNK5n1H2BU",
+  authDomain: "beta-c485d.firebaseapp.com",
+  databaseURL: "https://beta-c485d-default-rtdb.firebaseio.com",
+  projectId: "beta-c485d",
+  storageBucket: "beta-c485d.firebasestorage.app",
+  messagingSenderId: "123342261072",
+  appId: "1:123342261072:web:1ec0f5b9496ee8279a3a55"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let lastId = null;
+let currentPred = "";
+
+// --- SERVER ON/OFF LOGIC ---
+db.ref("settings/server").on("value", (snap) => {
+    const status = snap.val();
+    if(status === "OFF") {
+        document.getElementById("maintenanceScreen").style.display = "flex";
+    } else {
+        document.getElementById("maintenanceScreen").style.display = "none";
+    }
+});
+
+// --- AUTH LOGIC ---
+function verifyKey() {
+    const key = document.getElementById("accessKey").value.trim();
+    if(!key) return;
+
+    db.ref("keys/" + key).once("value", (snap) => {
+        const data = snap.val();
+        if(data && data.expiry > Date.now()) {
+            localStorage.setItem("xgen_v21_key", key);
+            runSystem();
+        } else {
+            document.getElementById("loginMsg").innerText = "INVALID OR EXPIRED KEY!";
+        }
+    });
+}
+
+if(localStorage.getItem("xgen_v21_key")) runSystem();
+
+function runSystem() {
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("panel").style.display = "block";
+    startEngine();
+}
+
+// --- PREDICTION ENGINE (1 LEVEL FIX) ---
+async function startEngine() {
+    // Clock
+    setInterval(() => {
+        const d = new Date();
+        document.getElementById("serverClock").innerText = d.toLocaleTimeString();
+    }, 1000);
+
+    // API Check
+    setInterval(async () => {
+        try {
+            const res = await fetch('https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json');
+            const data = await res.json();
+            const latest = data.data.list[0];
+
+            if(lastId !== latest.issueNumber) {
+                if(lastId !== null) {
+                    const num = parseInt(latest.number);
+                    const realRes = num >= 5 ? "BIG" : "SMALL";
+                    addHistory(latest.issueNumber, currentPred, num, realRes);
+                }
+                lastId = latest.issueNumber;
+                generatePrediction(data.data.list);
+            }
+        } catch(e) {}
+    }, 2000);
+}
+
+function generatePrediction(historyList) {
+    const nextPeriod = (BigInt(lastId) + 1n).toString();
+    document.getElementById("period").innerText = "PERIOD: " + nextPeriod;
+
+    // --- 1 LEVEL FIX LOGIC ---
+    // Scan last 5 results to identify trend
+    const last5 = historyList.slice(0, 5).map(x => parseInt(x.number) >= 5 ? "BIG" : "SMALL");
+    const bigs = last5.filter(x => x === "BIG").length;
+    
+    // Logic: If trend is strong Big, next is Small (Reversal Logic Fix)
+    if(bigs >= 3) currentPred = "SMALL";
+    else currentPred = "BIG";
+
+    const predBox = document.getElementById("prediction");
+    predBox.innerText = currentPred;
+    predBox.className = currentPred === "BIG" ? "big-anim" : "small-anim";
+
+    // Progress Bar Animation
+    const bar = document.getElementById("progressBar");
+    bar.style.width = "0%";
+    setTimeout(() => { bar.style.width = "95%"; }, 100);
+}
+
+function addHistory(id, pred, num, res) {
+    const isWin = pred === res;
+    const row = `<tr>
+        <td>${id.slice(-4)}</td>
+        <td style="color:${pred === 'BIG' ? 'var(--loss)' : 'var(--win)'}">${pred}</td>
+        <td style="color:${isWin ? 'var(--win)' : 'var(--loss)'}">${num} (${res})</td>
+    </tr>`;
+    document.getElementById("logs").insertAdjacentHTML('afterbegin', row);
+}
+
+// --- UI CONTROLS ---
+function hidePanel() { document.getElementById("panel").style.display = "none"; document.getElementById("minBtn").style.display = "flex"; }
+function showPanel() { document.getElementById("panel").style.display = "block"; document.getElementById("minBtn").style.display = "none"; }
+
+// Draggable Logic
+const panel = document.getElementById("panel");
+const handle = document.getElementById("dragHandle");
+let isDragging = false, offX, offY;
+
+handle.addEventListener('touchstart', (e) => {
+    isDragging = true;
+    offX = e.touches[0].clientX - panel.offsetLeft;
+    offY = e.touches[0].clientY - panel.offsetTop;
+});
+
+document.addEventListener('touchmove', (e) => {
+    if(!isDragging) return;
+    panel.style.left = (e.touches[0].clientX - offX) + 'px';
+    panel.style.top = (e.touches[0].clientY - offY) + 'px';
+    panel.style.bottom = 'auto'; panel.style.right = 'auto';
+});
+
+document.addEventListener('touchend', () => isDragging = false);
+
+</script>
+</body>
+  </html>
